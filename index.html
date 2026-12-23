@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>問題管理</title>
-<link rel="stylesheet" href="style.css?v=20260627a" />
+<link rel="stylesheet" href="style.css?v=20261223a" />
 </head>
 <body>
 <header>
@@ -73,6 +73,22 @@
 
   <section class="card">
     <h2>単元別の状況</h2>
+    <form id="unit-form" class="unit-form" hidden>
+      <input type="hidden" id="unit-id" />
+      <div class="form-row">
+        <label for="unit-number">No.</label>
+        <input type="number" id="unit-number" min="1" required />
+      </div>
+      <div class="form-row">
+        <label for="unit-title">単元名</label>
+        <input type="text" id="unit-title" required />
+      </div>
+      <div class="form-row form-actions">
+        <button type="submit">変更を保存</button>
+        <button type="button" id="cancel-unit-edit" class="secondary">キャンセル</button>
+      </div>
+      <p id="unit-form-error" class="error"></p>
+    </form>
     <table id="pages-table">
       <thead>
         <tr>
@@ -81,6 +97,7 @@
           <th>挑戦回数</th>
           <th>最終日</th>
           <th>正答率</th>
+          <th></th>
         </tr>
       </thead>
       <tbody></tbody>
@@ -92,6 +109,6 @@
   <p>このサービスは家族専用です。許可されたGoogleアカウントでログインしてください。</p>
 </div>
 
-<script type="module" src="app.js?v=20260627a"></script>
+<script type="module" src="app.js?v=20261223a"></script>
 </body>
 </html>

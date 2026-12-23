@@ -115,6 +115,13 @@ main {
   width: 0;
 }
 
+.unit-form {
+  background: #f5f6f8;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
 button {
   background: #2f6fed;
   color: #fff;
@@ -130,6 +137,7 @@ button.secondary {
 }
 
 button.link {
+  white-space: nowrap;
   background: none;
   color: #2f6fed;
   padding: 2px 6px;
