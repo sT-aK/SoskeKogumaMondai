@@ -17,9 +17,10 @@ import {
   query,
   orderBy,
   serverTimestamp,
+  writeBatch,
 } from 'https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=20260707g';
-import { PAGES } from './pages-data.js?v=20260707g';
+import { firebaseConfig } from './firebase-config.js?v=20261224a';
+import { PAGES } from './pages-data.js?v=20261224a';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -76,6 +77,10 @@ const unitForm = document.getElementById('unit-form');
 const newUnitNumberInput = document.getElementById('new-unit-number');
 const newUnitTitleInput = document.getElementById('new-unit-title');
 const unitFormError = document.getElementById('unit-form-error');
+const unitFormDetails = document.getElementById('unit-form-details');
+const unitFormHeading = document.getElementById('unit-form-heading');
+const unitSubmitBtn = document.getElementById('unit-submit-btn');
+const cancelUnitEditBtn = document.getElementById('cancel-unit-edit');
 const tabBar = document.getElementById('tab-bar');
 const tabPanels = document.querySelectorAll('.tab-panel');
 
@@ -186,13 +191,28 @@ function renderAuthArea() {
   }
 }
 
+let defaultDate = '';
+
+// 日付の初期値は端末の現地日付の今日にする（UTCだと日本時間の朝9時まで前日になる）。
+function setDefaultDate() {
+  defaultDate = toDateStr(new Date());
+  dateInput.value = defaultDate;
+}
+
+// 画面を開いたまま日付が変わった場合も、日付が未変更なら今日に合わせ直す。
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !recordIdInput.value && dateInput.value === defaultDate) {
+    setDefaultDate();
+  }
+});
+
 function resetForm() {
   form.reset();
   recordIdInput.value = '';
   submitBtn.textContent = '追加';
   cancelEditBtn.hidden = true;
   formError.textContent = '';
-  dateInput.value = new Date().toISOString().slice(0, 10);
+  setDefaultDate();
 }
 
 function startEdit(record) {
@@ -270,7 +290,56 @@ form.addEventListener('submit', async (e) => {
 
 cancelEditBtn.addEventListener('click', resetForm);
 
-// 単元の追加。Firestoreの units コレクションに保存し、
+// 変更中の追加単元（{ id, number, title }）。null のときは追加モード。
+let editingUnit = null;
+
+function resetUnitForm() {
+  editingUnit = null;
+  unitForm.reset();
+  unitFormError.textContent = '';
+  unitFormHeading.textContent = '単元を追加';
+  unitSubmitBtn.textContent = '単元を追加';
+  cancelUnitEditBtn.hidden = true;
+}
+
+function startUnitEdit(unit) {
+  editingUnit = { id: unit.id, number: unit.number, title: unit.title };
+  newUnitNumberInput.value = String(unit.number);
+  newUnitTitleInput.value = unit.title;
+  unitFormError.textContent = '';
+  unitFormHeading.textContent = '単元を変更';
+  unitSubmitBtn.textContent = '変更を保存';
+  cancelUnitEditBtn.hidden = false;
+  unitFormDetails.open = true;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+cancelUnitEditBtn.addEventListener('click', resetUnitForm);
+
+// 追加した単元を変更する。記録は unitNumber で単元に紐づくため、No.が変わる場合は
+// 記録側も同じバッチで書き換え、片方だけ更新された状態にならないようにする。
+// ページ番号は単元とは別に入力する値なので変更しない。
+async function updateUnit(unit, number, title) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'units', unit.id), { number, title });
+  if (number !== unit.number) {
+    for (const record of allRecords) {
+      if ((record.unitNumber ?? record.pageNumber) === unit.number) {
+        batch.update(doc(db, 'records', record.id), { unitNumber: number });
+      }
+    }
+  }
+
+  // No.が変わると選択肢の値も変わるので、選択中だった場合は選び直す。
+  const selects = [unitSelect, filterUnitSelect].filter(
+    (select) => select.value === String(unit.number)
+  );
+  await batch.commit();
+  for (const select of selects) select.value = String(number);
+  renderRecords();
+}
+
+// 単元の追加・変更。Firestoreの units コレクションに保存し、
 // onSnapshot経由でプルダウン・単元別の状況に自動反映される。
 unitForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -281,7 +350,7 @@ unitForm.addEventListener('submit', async (e) => {
     unitFormError.textContent = 'No.は1以上の整数で指定してください。';
     return;
   }
-  if (unitsByNumber.has(number)) {
+  if (unitsByNumber.has(number) && number !== editingUnit?.number) {
     const existing = unitsByNumber.get(number);
     unitFormError.textContent = `No.${number} は既に「${existing.title}」で使われています。`;
     return;
@@ -292,6 +361,18 @@ unitForm.addEventListener('submit', async (e) => {
   }
 
   try {
+    if (editingUnit) {
+      // 削除済みの単元の記録が残っているNo.に変えると、その記録と区別できなくなる。
+      const orphanCount = number === editingUnit.number
+        ? 0
+        : computeUnitStats(number).attemptCount;
+      if (orphanCount > 0 && !confirm(
+        `No.${number} には、削除した単元の解答記録が${orphanCount}件残っています。変更すると「${title}」の記録としてまとめられ、元に戻せません。変更しますか？`
+      )) return;
+      await updateUnit(editingUnit, number, title);
+      resetUnitForm();
+      return;
+    }
     await addDoc(collection(db, 'units'), {
       number,
       title,
@@ -417,6 +498,7 @@ async function deleteUnit(unit) {
   if (!confirm(message)) return;
   try {
     await deleteDoc(doc(db, 'units', unit.id));
+    if (editingUnit?.id === unit.id) resetUnitForm();
   } catch (err) {
     alert(`削除に失敗しました: ${err.message}`);
   }
@@ -671,14 +753,18 @@ function renderUnitsTable() {
     tdAccuracy.textContent = row.accuracy === null ? '-' : `${row.accuracy}%`;
     tdAccuracy.className = accuracyClass(row.accuracy);
 
-    // 追加した単元だけ削除ボタンを表示する。
+    // 追加した単元だけ変更・削除ボタンを表示する。
     const tdActions = document.createElement('td');
     if (row.id) {
+      const editBtn = document.createElement('button');
+      editBtn.className = 'link';
+      editBtn.textContent = '変更';
+      editBtn.addEventListener('click', () => startUnitEdit(row));
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'link danger';
       deleteBtn.textContent = '削除';
       deleteBtn.addEventListener('click', () => deleteUnit(row));
-      tdActions.appendChild(deleteBtn);
+      tdActions.append(editBtn, deleteBtn);
     }
 
     tr.append(tdNumber, tdTitle, tdStatus, tdAttempts, tdLastDate, tdAccuracy, tdActions);
@@ -891,6 +977,7 @@ onAuthStateChanged(auth, (user) => {
       unsubscribeUnits = null;
     }
     allRecords = [];
+    resetUnitForm();
     rebuildUnits([]);
   }
 });
