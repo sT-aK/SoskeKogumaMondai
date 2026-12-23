@@ -328,6 +328,7 @@ button.secondary {
 }
 
 button.link {
+  white-space: nowrap;
   background: none;
   color: #0e7a4d;
   padding: 2px 6px;

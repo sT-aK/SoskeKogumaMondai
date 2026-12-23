@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>問題管理</title>
-<link rel="stylesheet" href="style.css?v=20260707g" />
+<link rel="stylesheet" href="style.css?v=20261224a" />
 </head>
 <body>
 <header>
@@ -110,8 +110,8 @@
 
   <div class="tab-panel" data-tab-panel="units" hidden>
     <section class="card">
-      <details class="collapsible">
-        <summary>単元を追加</summary>
+      <details id="unit-form-details" class="collapsible">
+        <summary id="unit-form-heading">単元を追加</summary>
         <p class="section-note">問題集にない単元を追加できます。No.には他の単元と重ならない番号（そのページ番号など）を指定してください。</p>
         <form id="unit-form">
           <div class="form-row">
@@ -123,7 +123,8 @@
             <input type="text" id="new-unit-title" maxlength="50" required />
           </div>
           <div class="form-row form-actions">
-            <button type="submit">単元を追加</button>
+            <button type="submit" id="unit-submit-btn">単元を追加</button>
+            <button type="button" id="cancel-unit-edit" class="secondary" hidden>キャンセル</button>
           </div>
           <p id="unit-form-error" class="error"></p>
         </form>
@@ -175,6 +176,6 @@
   </button>
 </nav>
 
-<script type="module" src="app.js?v=20260707g"></script>
+<script type="module" src="app.js?v=20261224a"></script>
 </body>
 </html>
