@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>問題管理</title>
-<link rel="stylesheet" href="style.css?v=20261224a" />
+<link rel="stylesheet" href="style.css?v=20261224b" />
 </head>
 <body>
 <header>
@@ -133,6 +133,7 @@
 
     <section class="card">
       <h2>単元別の状況</h2>
+      <p class="section-note">挑戦回数は記録の件数、ページ数は解いたページの種類（同じページの解き直しは1ページ）、問題数は解いた問題の合計です。</p>
       <div class="table-wrap">
         <table id="pages-table">
           <thead>
@@ -141,6 +142,8 @@
               <th class="sortable" data-sort-key="title">単元名</th>
               <th class="sortable" data-sort-key="status">状況</th>
               <th class="sortable" data-sort-key="attemptCount">挑戦回数</th>
+              <th class="sortable" data-sort-key="pageCount">ページ数</th>
+              <th class="sortable" data-sort-key="totalQuestions">問題数</th>
               <th class="sortable" data-sort-key="lastDate">最終日</th>
               <th class="sortable" data-sort-key="accuracy">正答率</th>
               <th></th>
@@ -176,6 +179,6 @@
   </button>
 </nav>
 
-<script type="module" src="app.js?v=20261224a"></script>
+<script type="module" src="app.js?v=20261224b"></script>
 </body>
 </html>

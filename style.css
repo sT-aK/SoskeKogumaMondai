@@ -464,7 +464,7 @@ tr.unit-untried:hover { background: rgba(172, 124, 16, 0.10); }
 /* --- モバイル: 解答記録をカード表示に --- */
 /* 単元別テーブルは最小幅を確保し、狭い画面では横スクロールで見る。 */
 #pages-table {
-  min-width: 540px;
+  min-width: 660px;
 }
 
 @media (max-width: 600px) {
