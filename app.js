@@ -19,8 +19,8 @@ import {
   serverTimestamp,
   writeBatch,
 } from 'https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=20261224a';
-import { PAGES } from './pages-data.js?v=20261224a';
+import { firebaseConfig } from './firebase-config.js?v=20261224b';
+import { PAGES } from './pages-data.js?v=20261224b';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -129,6 +129,8 @@ function computeUnitStats(unitNumber) {
     (r) => (r.unitNumber ?? r.pageNumber) === unitNumber
   );
   const attemptCount = records.length;
+  // 同じページを解き直した場合は1ページと数える。
+  const pageCount = new Set(records.map((r) => r.pageNumber)).size;
   const lastDate = records.reduce(
     (latest, r) => (!latest || r.date > latest ? r.date : latest),
     null
@@ -138,7 +140,7 @@ function computeUnitStats(unitNumber) {
   const accuracy = totalQuestions > 0
     ? Math.round((totalCorrect / totalQuestions) * 1000) / 10
     : null;
-  return { attemptCount, lastDate, totalCorrect, totalQuestions, accuracy };
+  return { attemptCount, pageCount, lastDate, totalCorrect, totalQuestions, accuracy };
 }
 
 // 集計値から単元の状況ラベルを判定する。
@@ -705,7 +707,7 @@ function sortUnitRows(rows) {
       av = a.accuracy === null ? -1 : a.accuracy;
       bv = b.accuracy === null ? -1 : b.accuracy;
     } else {
-      // number / attemptCount
+      // number / attemptCount / pageCount / totalQuestions
       av = a[key];
       bv = b[key];
     }
@@ -726,6 +728,8 @@ function renderUnitsTable() {
       id: unit.id, // 追加単元のみ Firestore の id を持つ
       status: unitStatus(stats),
       attemptCount: stats.attemptCount,
+      pageCount: stats.pageCount,
+      totalQuestions: stats.totalQuestions,
       lastDate: stats.lastDate,
       accuracy: stats.accuracy,
     };
@@ -747,6 +751,10 @@ function renderUnitsTable() {
     tdStatus.appendChild(badge);
     const tdAttempts = document.createElement('td');
     tdAttempts.textContent = row.attemptCount;
+    const tdPages = document.createElement('td');
+    tdPages.textContent = row.pageCount;
+    const tdQuestions = document.createElement('td');
+    tdQuestions.textContent = row.totalQuestions;
     const tdLastDate = document.createElement('td');
     tdLastDate.textContent = row.lastDate || '-';
     const tdAccuracy = document.createElement('td');
@@ -767,7 +775,7 @@ function renderUnitsTable() {
       tdActions.append(editBtn, deleteBtn);
     }
 
-    tr.append(tdNumber, tdTitle, tdStatus, tdAttempts, tdLastDate, tdAccuracy, tdActions);
+    tr.append(tdNumber, tdTitle, tdStatus, tdAttempts, tdPages, tdQuestions, tdLastDate, tdAccuracy, tdActions);
     pagesTableBody.appendChild(tr);
   }
 
